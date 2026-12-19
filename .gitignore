@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/.plans/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+# AWS SAM
+infra/.aws-sam/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

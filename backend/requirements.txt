@@ -1,0 +1,5 @@
+# Runtime dependencies (packaged into the Lambda container image)
+ortools>=9.12,<10          # Google OR-Tools: CP-SAT constraint solver
+pydantic>=2.7,<3           # data validation + JSON schema for the agent
+strands-agents>=1.0        # AWS open-source agent framework (uses Amazon Bedrock)
+boto3>=1.35                # AWS SDK (DynamoDB, Bedrock)

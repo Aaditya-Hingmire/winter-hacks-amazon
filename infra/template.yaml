@@ -1,0 +1,99 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Shaadi Seating Solver - HTTP API + one container Lambda (CP-SAT solver and
+  Strands rules agent on Amazon Bedrock) + DynamoDB table for plan versions.
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: global.anthropic.claude-sonnet-4-6
+    Description: Bedrock model or inference-profile id used by the rules agent.
+  UseLLM:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Set to "false" to use only the offline regex parser.
+
+Globals:
+  Function:
+    Timeout: 60          # API Gateway HTTP APIs still cut requests at 30 s
+    MemorySize: 4096     # Lambda CPU scales with memory: ~2.3 vCPU at 4 GB
+
+Resources:
+  PlansTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: event_id
+          AttributeType: S
+        - AttributeName: version
+          AttributeType: N
+      KeySchema:
+        - AttributeName: event_id
+          KeyType: HASH
+        - AttributeName: version
+          KeyType: RANGE
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Architectures: [x86_64]
+      Environment:
+        Variables:
+          PLANS_TABLE: !Ref PlansTable
+          USE_LLM: !Ref UseLLM
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          SOLVER_WORKERS: "4"
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PlansTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: "*"
+      Events:
+        Sample:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /sample, Method: GET }
+        EventId:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /event-id, Method: GET }
+        ParseRules:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /parse-rules, Method: POST }
+        Solve:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /solve, Method: POST }
+        Explain:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /explain, Method: POST }
+        Warmth:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /warmth, Method: POST }
+        GetPlan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/plans/{event_id}", Method: GET }
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: ../backend
+      DockerTag: v1
+
+Outputs:
+  ApiUrl:
+    Description: Put this in frontend/.env as VITE_API_URL
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  PlansTableName:
+    Value: !Ref PlansTable

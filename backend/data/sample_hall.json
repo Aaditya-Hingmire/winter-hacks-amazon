@@ -1,0 +1,462 @@
+{
+  "name": "Shree Lawns - Winter Shamiana",
+  "width": 40.0,
+  "height": 30.0,
+  "tables": [
+    {
+      "id": "T01",
+      "x": 4.0,
+      "y": 4.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T02",
+      "x": 8.5,
+      "y": 4.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T03",
+      "x": 13.0,
+      "y": 4.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T04",
+      "x": 27.0,
+      "y": 4.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T05",
+      "x": 31.5,
+      "y": 4.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T06",
+      "x": 36.0,
+      "y": 4.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T07",
+      "x": 4.0,
+      "y": 8.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T08",
+      "x": 8.5,
+      "y": 8.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T09",
+      "x": 13.0,
+      "y": 8.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T10",
+      "x": 17.5,
+      "y": 8.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T11",
+      "x": 22.5,
+      "y": 8.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T12",
+      "x": 27.0,
+      "y": 8.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T13",
+      "x": 31.5,
+      "y": 8.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T14",
+      "x": 36.0,
+      "y": 8.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T15",
+      "x": 4.0,
+      "y": 12.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T16",
+      "x": 8.5,
+      "y": 12.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T17",
+      "x": 13.0,
+      "y": 12.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T18",
+      "x": 17.5,
+      "y": 12.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T19",
+      "x": 22.5,
+      "y": 12.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T20",
+      "x": 27.0,
+      "y": 12.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T21",
+      "x": 31.5,
+      "y": 12.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T22",
+      "x": 36.0,
+      "y": 12.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "neutral"
+    },
+    {
+      "id": "T23",
+      "x": 4.0,
+      "y": 16.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T24",
+      "x": 8.5,
+      "y": 16.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T25",
+      "x": 13.0,
+      "y": 16.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T26",
+      "x": 17.5,
+      "y": 16.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T27",
+      "x": 22.5,
+      "y": 16.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T28",
+      "x": 27.0,
+      "y": 16.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T29",
+      "x": 31.5,
+      "y": 16.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T30",
+      "x": 36.0,
+      "y": 16.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T31",
+      "x": 4.0,
+      "y": 20.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T32",
+      "x": 8.5,
+      "y": 20.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T33",
+      "x": 13.0,
+      "y": 20.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T34",
+      "x": 17.5,
+      "y": 20.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T35",
+      "x": 22.5,
+      "y": 20.0,
+      "capacity": 10,
+      "accessible": true,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T36",
+      "x": 27.0,
+      "y": 20.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T37",
+      "x": 31.5,
+      "y": 20.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T38",
+      "x": 36.0,
+      "y": 20.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T39",
+      "x": 4.0,
+      "y": 24.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T40",
+      "x": 8.5,
+      "y": 24.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T41",
+      "x": 13.0,
+      "y": 24.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "bride",
+      "warmth": "warm"
+    },
+    {
+      "id": "T42",
+      "x": 27.0,
+      "y": 24.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T43",
+      "x": 31.5,
+      "y": 24.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    },
+    {
+      "id": "T44",
+      "x": 36.0,
+      "y": 24.0,
+      "capacity": 10,
+      "accessible": false,
+      "zone": "groom",
+      "warmth": "warm"
+    }
+  ],
+  "heaters": [
+    {
+      "id": "H1",
+      "x": 2.0,
+      "y": 22.0,
+      "power": 1.0
+    },
+    {
+      "id": "H2",
+      "x": 38.0,
+      "y": 22.0,
+      "power": 1.0
+    },
+    {
+      "id": "H3",
+      "x": 10.5,
+      "y": 18.0,
+      "power": 1.2
+    },
+    {
+      "id": "H4",
+      "x": 29.5,
+      "y": 18.0,
+      "power": 1.2
+    },
+    {
+      "id": "H5",
+      "x": 20.0,
+      "y": 14.0,
+      "power": 1.0
+    }
+  ],
+  "openings": [
+    {
+      "id": "Main gate",
+      "x": 20.0,
+      "y": 0.0,
+      "draught": 1.6
+    },
+    {
+      "id": "Catering door",
+      "x": 40.0,
+      "y": 8.0,
+      "draught": 1.0
+    },
+    {
+      "id": "Open side (garden)",
+      "x": 0.0,
+      "y": 6.0,
+      "draught": 1.1
+    }
+  ],
+  "stage": {
+    "x": 20,
+    "y": 28,
+    "w": 10,
+    "h": 3
+  },
+  "neighbour_radius": 6.0
+}

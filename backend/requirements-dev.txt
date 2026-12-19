@@ -1,0 +1,5 @@
+-r requirements.txt
+fastapi>=0.110             # local dev server (same routes as the Lambda)
+uvicorn[standard]>=0.29
+pytest>=8
+cfn-lint>=1.0              # lint the SAM/CloudFormation template

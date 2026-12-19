@@ -1,0 +1,59 @@
+[
+  {
+    "id": "R1",
+    "type": "apart",
+    "guests": [
+      "G001",
+      "G003"
+    ],
+    "hard": true,
+    "weight": 100,
+    "source_text": "Mohan chacha aur Raju chacha ko alag tables pe rakhna"
+  },
+  {
+    "id": "R2",
+    "type": "warm_seat",
+    "guests": [
+      "G006"
+    ],
+    "hard": true,
+    "weight": 100,
+    "source_text": "Dadi ko heater ke paas bithana, thand nahi lagni chahiye"
+  },
+  {
+    "id": "R3",
+    "type": "together",
+    "guests": [
+      "G012",
+      "G013",
+      "G014",
+      "G015",
+      "G016"
+    ],
+    "hard": false,
+    "weight": 60,
+    "source_text": "Bride's college gang should sit together"
+  },
+  {
+    "id": "R4",
+    "type": "near_stage",
+    "guests": [
+      "G153",
+      "G010"
+    ],
+    "hard": false,
+    "weight": 40,
+    "source_text": "Nana-nani ko stage ke paas, pheras dikhne chahiye"
+  },
+  {
+    "id": "R5",
+    "type": "avoid_table",
+    "guests": [
+      "G011"
+    ],
+    "table": "T44",
+    "hard": true,
+    "weight": 100,
+    "source_text": "Pinky bua ko DJ speaker wali table (T44) pe mat bithana"
+  }
+]
