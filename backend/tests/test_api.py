@@ -64,3 +64,34 @@ def test_bad_request():
     assert code == 400
     code, _ = call("GET", "/nope")
     assert code == 404
+
+
+def test_control_room_flow(tmp_path, monkeypatch):
+    """Seat (heater-proof) -> 'heater 2 band ho gaya' -> new version + move list -> history."""
+    monkeypatch.setenv("LOCAL_PLAN_DIR", str(tmp_path))
+    import api.service as svc
+    svc._store = None
+    _, sample = call("GET", "/sample")
+    code, plan = call("POST", "/solve", {**sample, "event_id": "w", "robust": True,
+                                         "time_limit_s": 4, "workers": 2})
+    assert code == 200 and plan["version"] == 1
+    assert all(row["elders_cold"] == 0 for row in plan["robustness"])
+
+    code, live = call("POST", "/live-event", {"event_id": "w", "text": "heater 2 band ho gaya",
+                                              "use_llm": False})
+    assert code == 200 and live["status"] in ("OPTIMAL", "FEASIBLE")
+    assert live["version"] == 2 and live["summary"] == "Heater H2 failed"
+    assert not next(h for h in live["request"]["hall"]["heaters"] if h["id"] == "H2")["working"]
+    assert live["moved_count"] <= 10 and live["whatsapp"].startswith("Update: Heater H2 failed")
+
+    code, ask = call("POST", "/live-event", {"event_id": "w", "text": "Sharma family nahi aayegi",
+                                             "use_llm": False})
+    assert code == 200 and ask["status"] == "NEEDS_CLARIFICATION"
+
+    code, hist = call("GET", "/plans/w/history", route="/plans/{event_id}/history",
+                      params={"event_id": "w"})
+    assert code == 200 and [v["version"] for v in hist["versions"]] == [2, 1]
+    assert hist["versions"][0]["label"] == "Heater H2 failed"
+
+    code, _ = call("POST", "/live-event", {"event_id": "nobody", "text": "heater 2 band"})
+    assert code == 400

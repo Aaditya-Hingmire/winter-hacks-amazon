@@ -21,5 +21,8 @@ export const api = {
   parseRules: (text, guests, hall) => call("POST", "/parse-rules", { text, guests, hall }),
   solve: (payload) => call("POST", "/solve", payload),
   explain: (payload) => call("POST", "/explain", payload),
-  warmth: (hall) => call("POST", "/warmth", { hall, step: 1 }),
+  warmth: (hall, scenario = {}) => call("POST", "/warmth", { hall, step: 1, ...scenario }),
+  // Control room: {event_id, text} or {event_id, events: [...]}. Re-seats with minimal change.
+  liveEvent: (payload) => call("POST", "/live-event", payload),
+  history: (eventId) => call("GET", `/plans/${encodeURIComponent(eventId)}/history`),
 };

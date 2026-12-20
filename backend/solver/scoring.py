@@ -72,6 +72,32 @@ def plan_stats(req: SolveRequest, assignment: dict[str, str], coldness: dict[str
     }
 
 
+def robustness_report(req: SolveRequest, assignment: dict[str, str], scenarios: list,
+                      scen_cold: dict[str, dict[str, int]]) -> list[dict]:
+    """How the plan holds up in every scenario, computed WITHOUT the model.
+
+    This is the second opinion for heater-proof planning, the same way
+    evaluate_rules() is for the rules: tests compare it between a normal and a
+    heater-proof plan instead of trusting the solver's own objective value.
+    """
+    if not scen_cold:
+        return []
+    sens = [(g, COLD_SENSITIVITY[g.age_group]) for g in req.guests if g.id in assignment]
+    elders = [g for g in req.guests if g.age_group in (AgeGroup.elder, AgeGroup.senior)
+              and g.id in assignment]
+    out = []
+    for s in scenarios:
+        cold = scen_cold[s.id]
+        out.append({
+            "scenario": s.id,
+            "label": s.label,
+            "heaters_off": list(s.heaters_off),
+            "elders_cold": sum(1 for g in elders if cold[assignment[g.id]] >= COLD_LIMIT),
+            "weighted_exposure": sum(v * cold[assignment[g.id]] for g, v in sens),
+        })
+    return out
+
+
 def explain_seat(req: SolveRequest, assignment: dict[str, str], guest_id: str,
                  table_warmth: dict[str, float]) -> list[str]:
     """Human-readable reasons for one guest's seat ("Why is Dadi at T03?")."""
@@ -91,6 +117,14 @@ def explain_seat(req: SolveRequest, assignment: dict[str, str], guest_id: str,
         article = "an" if g.age_group.value[0] in "aeiou" else "a"
         reasons.append(f"As {article} {g.age_group.value}, {g.name.split()[0]} was given {level} table "
                        f"(warmth {w:.2f}).")
+    if req.robust and g.age_group != AgeGroup.adult:
+        from .warmth import default_scenarios, scenario_coldness   # local: avoid import cycle
+        scenarios = req.scenarios or default_scenarios(req.hall)
+        cold = scenario_coldness(req.hall, scenarios)
+        bad = [s.label.lower() for s in scenarios if cold[s.id][t] >= COLD_LIMIT]
+        reasons.append(f"Heater-proof: {t} stays warm in every scenario we checked "
+                       f"(any one heater failing, a colder late night)." if not bad else
+                       f"Heater-proof check: {t} gets cold if {', or '.join(bad)}.")
     if g.wheelchair:
         reasons.append(f"{t} is wheelchair-accessible.")
     if table.zone == g.side:

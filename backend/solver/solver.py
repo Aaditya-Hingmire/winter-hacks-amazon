@@ -21,6 +21,24 @@ Read docs/BUILD_GUIDE.md section 3 alongside this file. The model is:
     (S3) user rules marked soft (each with its own weight)
     (S4) stability          w * (#guests previously at t) * (1 - x[b,t])   [re-solve only]
 
+  HEATER-PROOF PLANNING (N-1 robust seating, `robust=True`)
+    A scenario is one way the evening can go: heater H2 fails, or the night gets
+    colder (warmth.default_scenarios). For every scenario s we know each table's
+    coldness cold_s[t] on one shared scale (warmth.scenario_coldness). Then
+
+        worst[t] = max_s cold_s[t]
+        x[b,t] = 0   for every block b with an elder/senior and worst[t] >= 6
+
+    i.e. elders only sit at tables that stay warm whichever single heater fails.
+    It is one hard constraint group with its own switch literal, so when it is
+    impossible the conflict explanation names it like any other rule.
+
+    Why a guarantee and not a min-max objective: we also tried minimising
+    Z >= sum sens_b * cold_s[t] * x[b,t] for every s. On the 400-guest sample it
+    traded elders against kids' total exposure (4 elders still cold late at night)
+    and lost a soft rule within the time limit, while the hard guarantee gave
+    0 cold elders in every scenario, kept every rule, and solved just as fast.
+
   EXPLAINING "NO SOLUTION"
     Every hard user rule (and every split-family rule) is attached to its own
     Boolean "switch" literal and only enforced when the switch is on
@@ -38,9 +56,9 @@ from collections import Counter
 from ortools.sat.python import cp_model
 
 from .blocks import Block, build_blocks, seat_units
-from .models import Rule, SolveRequest, SolveResponse
-from .scoring import evaluate_rules, plan_stats
-from .warmth import table_coldness
+from .models import AgeGroup, Rule, SolveRequest, SolveResponse
+from .scoring import COLD_LIMIT, evaluate_rules, plan_stats, robustness_report
+from .warmth import default_scenarios, scenario_coldness, table_coldness
 
 COLD_LIMIT_FOR_WARM_SEAT = 6      # hard warm_seat: coldness must be below this
 STAGE_LIMIT_FOR_NEAR_STAGE = 3    # hard near_stage: stage cost (0..10) must be <= this
@@ -157,7 +175,12 @@ def solve(req: SolveRequest) -> SolveResponse:
         return SolveResponse(status="INVALID_INPUT", conflicts=errors)
 
     hall, tables, W = req.hall, req.hall.tables, req.weights
-    coldness, warmth = table_coldness(hall, req.use_warmth_model)
+    robust = req.robust
+    # Heater-proof planning only makes sense on computed warmth (a heater failing
+    # cannot change a hand-written "warm" tag), so robust mode implies the model.
+    coldness, warmth = table_coldness(hall, req.use_warmth_model or robust)
+    scenarios = req.scenarios or default_scenarios(hall)
+    scen_cold = scenario_coldness(hall, scenarios) if (hall.heaters or hall.openings) else {}
 
     max_seats = max(t.capacity for t in tables)
     acc_caps = [t.capacity for t in tables if t.accessible]
@@ -238,6 +261,16 @@ def solve(req: SolveRequest) -> SolveResponse:
             other = "groom" if tab.zone == "bride" else "bride"
             B.penalise(W.wrong_side_zone * blk.side_counts.get(other, 0), var)
 
+    # heater-proof guarantee (N-1): elders only at tables warm in EVERY scenario
+    if robust and scen_cold:
+        elder_ids = {g.id for g in req.guests if g.age_group in (AgeGroup.elder, AgeGroup.senior)}
+        worst = {tab.id: max(c[tab.id] for c in scen_cold.values()) for tab in tables}
+        lit = B.switch("Heater-proof: no elder or senior at a cold table, even if any one "
+                       "heater fails or the night gets colder.")
+        for (b, t), var in x.items():
+            if worst[tables[t].id] >= COLD_LIMIT and elder_ids & set(blocks[b].guest_ids):
+                m.Add(var == 0).OnlyEnforceIf(lit)
+
     # (S4) stability for re-solves
     prev = req.previous_plan or {}
     tindex = {tab.id: t for t, tab in enumerate(tables)}
@@ -302,7 +335,8 @@ def solve(req: SolveRequest) -> SolveResponse:
         moved_guests=moved,
         rule_reports=evaluate_rules(req, assignment, coldness, stage_cost),
         table_warmth=warmth,
-        stats={**base_stats, **plan_stats(req, assignment, coldness)},
+        robustness=robustness_report(req, assignment, scenarios, scen_cold),
+        stats={**base_stats, **plan_stats(req, assignment, coldness), "robust": robust},
     )
 
 

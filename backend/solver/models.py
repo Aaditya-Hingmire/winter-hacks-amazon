@@ -12,7 +12,7 @@ Pydantic gives us two things for free:
 from __future__ import annotations
 
 from enum import Enum
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -61,6 +61,7 @@ class Heater(BaseModel):
     x: float
     y: float
     power: float = 1.0          # relative strength (1.0 = standard patio heater)
+    working: bool = True        # False after a "heater failed" live event
 
 
 class Opening(BaseModel):
@@ -115,8 +116,66 @@ class Rule(BaseModel):
 
 
 # --------------------------------------------------------------------------
+# Live events (the day-of control room)
+# --------------------------------------------------------------------------
+# What can happen during the evening, as typed events. The events agent turns
+# "heater 3 band ho gaya" into HeaterFailure(heater_id="H3"); Pydantic validates
+# it (a discriminated union on `type`) and live.apply_event() changes the
+# request. The LLM never edits the plan directly.
+class HeaterFailure(BaseModel):
+    type: Literal["heater_failure"] = "heater_failure"
+    heater_id: str
+
+
+class HeaterRestored(BaseModel):
+    type: Literal["heater_restored"] = "heater_restored"
+    heater_id: str
+
+
+class GuestsArrived(BaseModel):
+    """Extra people turned up: with an existing family (family_id) or as a new family."""
+    type: Literal["guests_arrived"] = "guests_arrived"
+    family_id: Optional[str] = None
+    family_name: str = ""
+    count: int = Field(ge=1, le=30)
+    age_group: AgeGroup = AgeGroup.adult
+    wheelchair: bool = False
+    side: Literal["bride", "groom", "both"] = "both"
+
+
+class NoShow(BaseModel):
+    """A family (or some guests) will not come: free their seats, move nobody else."""
+    type: Literal["no_show"] = "no_show"
+    family_id: Optional[str] = None
+    guest_ids: list[str] = []
+
+
+class NewRule(BaseModel):
+    type: Literal["new_rule"] = "new_rule"
+    rule: Rule
+
+
+LiveEvent = Annotated[Union[HeaterFailure, HeaterRestored, GuestsArrived, NoShow, NewRule],
+                      Field(discriminator="type")]
+
+
+# --------------------------------------------------------------------------
 # Solver settings and I/O
 # --------------------------------------------------------------------------
+class Scenario(BaseModel):
+    """One way the evening could go: some heaters off, draughts stronger, ...
+
+    Heater-proof planning (N-1 contingency, as power grids do it) seats guests
+    so that elders stay warm in *every* scenario, not just the one where all
+    the equipment works.
+    """
+    id: str
+    label: str
+    heaters_off: list[str] = []
+    draught_factor: float = Field(default=1.0, ge=0, le=5)   # >1: colder night / gate left open
+    heat_factor: float = Field(default=1.0, ge=0, le=5)      # <1: heaters running low on gas
+
+
 class Weights(BaseModel):
     """Soft-constraint weights. Bigger = more important. Integers because
     CP-SAT works with integer coefficients only."""
@@ -135,6 +194,13 @@ class SolveRequest(BaseModel):
         description="guest_id -> table_id from an earlier plan. When given, the "
         "solver tries to keep these guests where they are (minimal-change re-solve).")
     use_warmth_model: bool = False   # turn on the Warmth Map feature
+    robust: bool = Field(default=False, description="Heater-proof mode: guarantee that no "
+                         "elder or senior sits at a cold table in ANY scenario (any one heater "
+                         "failing, a colder late night). If that is impossible, the conflict "
+                         "explanation says so like for any other hard rule.")
+    scenarios: Optional[list[Scenario]] = Field(
+        default=None, description="Scenarios for heater-proof mode and the robustness "
+        "report. None = one per heater failure plus a late-night scenario.")
     time_limit_s: float = 8.0
     workers: int = 8
 
@@ -156,4 +222,5 @@ class SolveResponse(BaseModel):
     rule_reports: list[RuleReport] = []
     conflicts: list[str] = []                       # plain-language infeasibility reasons
     table_warmth: dict[str, float] = {}             # table_id -> 0..1 (1 = warmest)
+    robustness: list[dict] = []                     # per scenario: elders on cold tables, exposure
     stats: dict = {}

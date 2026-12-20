@@ -21,6 +21,8 @@ ROUTES = {
     ("POST", "/explain"): lambda body, params: service.post_explain(body),
     ("POST", "/warmth"): lambda body, params: service.post_warmth(body),
     ("GET", "/plans/{event_id}"): lambda body, params: service.get_plan(params["event_id"]),
+    ("POST", "/live-event"): lambda body, params: service.post_live_event(body),
+    ("GET", "/plans/{event_id}/history"): lambda body, params: service.get_history(params["event_id"]),
 }
 
 CORS = {

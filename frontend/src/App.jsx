@@ -6,6 +6,7 @@ import PlanPage from "./pages/PlanPage.jsx";
 import RulesPage from "./pages/RulesPage.jsx";
 import GuestsPage from "./pages/GuestsPage.jsx";
 import ChangesPage from "./pages/ChangesPage.jsx";
+import ControlRoomPage from "./pages/ControlRoomPage.jsx";
 
 // One entry per page in the sidebar. The page id is also the URL hash (#/plan),
 // so the browser's back button and bookmarks work without a router library.
@@ -15,6 +16,7 @@ const PAGES = [
   { id: "rules", label: "Family rules", icon: "rules", blurb: "Write the family's wishes in your own words. Hinglish works." },
   { id: "guests", label: "Guests", icon: "guests", blurb: "Search the guest list and see why each guest sits where they do." },
   { id: "changes", label: "Late changes", icon: "changes", blurb: "Add a late RSVP or remove a guest. Only the people who must move are moved." },
+  { id: "control", label: "Control room", icon: "flame", blurb: "On the day: say what changed. You get back who has to move." },
 ];
 
 const pageFromHash = () => {
@@ -31,6 +33,7 @@ export default function App() {
   const [eventId, setEventId] = useState(null);
   const [warmthGrid, setWarmthGrid] = useState(null);
   const [useWarmth, setUseWarmth] = useState(true);
+  const [heaterProof, setHeaterProof] = useState(true);   // N-1: elders stay warm even if a heater fails
   const [page, setPage] = useState(pageFromHash);
   const [selectedTable, setSelectedTable] = useState(null);
   const [focusGuest, setFocusGuest] = useState(null);
@@ -85,7 +88,7 @@ export default function App() {
     try {
       const res = await api.solve({
         hall, guests: guestList, rules: ruleList, use_warmth_model: useWarmth, event_id: eventId,
-        previous_plan: previousPlan || null,
+        previous_plan: previousPlan || null, robust: heaterProof,
       });
       if (res.status === "OPTIMAL" || res.status === "FEASIBLE") {
         setGuests(guestList);
@@ -122,6 +125,33 @@ export default function App() {
     runSolve(guestList, plan.assignment, message, kept);
   };
 
+  // Control room: send what happened; the backend applies it to the latest saved
+  // version, re-seats with minimal change and returns the new hall, guests and plan.
+  const liveEvent = async (payload) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.liveEvent({ event_id: eventId, ...payload });
+      if (res.status === "OPTIMAL" || res.status === "FEASIBLE") {
+        setHall(res.request.hall);
+        setGuests(res.request.guests);
+        setRules(res.request.rules);
+        setPlan({ ...res.plan, version: res.version });
+        setConflicts(null);
+        setExplain(null);
+        setChange({ message: res.summary, moved: res.plan.moved_guests });
+        setHistory((h) => [...h, { message: res.summary, moved: res.moved_count, version: res.version, at: new Date() }]);
+        setWarmthGrid(await api.warmth(res.request.hall));   // a failed heater shows as a colder map
+      }
+      return res;
+    } catch (e) {
+      setError(e.message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // Select a guest: highlight their table and ask the backend why they sit there.
   const selectGuest = async (gid) => {
     setFocusGuest(gid);
@@ -129,7 +159,7 @@ export default function App() {
     setSelectedTable(plan.assignment[gid]);
     try {
       setExplain(await api.explain({
-        request: { hall, guests, rules }, assignment: plan.assignment, guest_id: gid,
+        request: { hall, guests, rules, robust: heaterProof }, assignment: plan.assignment, guest_id: gid,
         table_warmth: plan.table_warmth,
       }));
     } catch (e) {
@@ -203,6 +233,11 @@ export default function App() {
               <span className="track" />
               Warmth map
             </label>
+            <label className="switch" title="Seat elders only at tables that stay warm even if any one heater fails, or the night gets colder">
+              <input type="checkbox" role="switch" checked={heaterProof} onChange={(e) => setHeaterProof(e.target.checked)} />
+              <span className="track" />
+              Heater-proof
+            </label>
             <button className="btn primary" onClick={seatEveryone} disabled={busy}>
               {busy ? <><span className="spinner" />Seating…</> : <><Icon name="play" size={15} />{plan ? "Re-seat from scratch" : "Seat everyone"}</>}
             </button>
@@ -257,6 +292,11 @@ export default function App() {
           {page === "guests" && (
             <GuestsPage guests={guests} plan={plan} focusGuest={focusGuest} explain={explain}
                         onSelect={selectGuest} onShowOnPlan={() => go("plan")} />
+          )}
+          {page === "control" && (
+            <ControlRoomPage hall={hall} plan={plan} guestsById={guestsById} warmthGrid={warmthGrid}
+                             useWarmth={useWarmth} moved={moved} eventId={eventId} busy={busy}
+                             onLiveEvent={liveEvent} loadHistory={api.history} onSeat={seatEveryone} />
           )}
           {page === "changes" && (
             <ChangesPage guests={guests} onReseat={reseat} hasPlan={!!plan} busy={busy} history={history}

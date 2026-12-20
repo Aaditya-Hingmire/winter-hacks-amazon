@@ -56,3 +56,13 @@ def warmth(body: dict = Body(...)):
 @app.get("/plans/{event_id}")
 def plan(event_id: str):
     return service.get_plan(event_id)
+
+
+@app.post("/live-event")
+def live_event(body: dict = Body(...)):
+    return _wrap(service.post_live_event, body)
+
+
+@app.get("/plans/{event_id}/history")
+def history(event_id: str):
+    return service.get_history(event_id)

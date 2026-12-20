@@ -81,9 +81,12 @@ export default function FloorPlan({
       })}
 
       {hall.heaters.map((h) => (
-        <g key={h.id} className="heater" transform={`translate(${h.x * S},${fy(h.y)})`}>
+        <g key={h.id} className={`heater ${h.working === false ? "off" : ""}`} transform={`translate(${h.x * S},${fy(h.y)})`}>
+          <title>{`Heater ${h.id}${h.working === false ? " (failed)" : ""}`}</title>
           <circle r="9" />
           <path d="M0,-6 C4,-2 4,3 0,6 C-4,3 -4,-2 0,-6 Z" className="flame" />
+          {h.working === false && <path d="M-11,-11 L11,11 M11,-11 L-11,11" className="heater-x" />}
+          <text y="22" className="heater-id">{h.id}</text>
         </g>
       ))}
 

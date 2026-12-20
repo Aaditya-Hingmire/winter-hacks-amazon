@@ -49,6 +49,7 @@ export default function PlanPage({
           )}
         </Card>
         {ok && <PlanSummary plan={plan} />}
+        {ok && !!plan.robustness?.length && <RobustnessCard plan={plan} />}
       </aside>
     </div>
   );
@@ -97,6 +98,30 @@ function TableDetails({ table, plan, guestsById, moved, onPickGuest }) {
         </ul>
       )}
     </div>
+  );
+}
+
+// How the plan holds up if things go wrong: one row per scenario (each heater
+// failing, a colder late night). Computed by the backend without the solver model.
+function RobustnessCard({ plan }) {
+  const proof = plan.stats.robust;
+  const worst = Math.max(...plan.robustness.map((r) => r.elders_cold));
+  return (
+    <Card title="If something goes wrong"
+          action={<span className={`tag ${proof ? "tag-ok" : "tag-gold"}`}>{proof ? "Heater-proof" : "Normal plan"}</span>}>
+      <p className="muted small">Elders and seniors on a cold table in each case:</p>
+      <ul className="list scenario-list">
+        {plan.robustness.map((r) => (
+          <li key={r.scenario}>
+            <span>{r.label}</span>
+            <strong className={r.elders_cold ? "bad-num" : "ok-num"}>{r.elders_cold}</strong>
+          </li>
+        ))}
+      </ul>
+      {!proof && worst > 0 && (
+        <p className="muted small">Turn on <strong>Heater-proof</strong> and re-seat to keep every elder warm in all of these.</p>
+      )}
+    </Card>
   );
 }
 

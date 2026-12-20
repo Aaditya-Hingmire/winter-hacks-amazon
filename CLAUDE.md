@@ -18,6 +18,11 @@ Pitch: *the LLM understands the family; the solver guarantees the plan.*
    so elders get warm seats.
 4. A late RSVP re-solves with minimal change: 0 guests moved, against 277 when solving from scratch.
 5. Impossible rule sets are explained as a minimal set of conflicting rules (MUS).
+6. **Heater-proof seating** (`robust=true`): N-1 scenarios (each heater failing, a colder night) on one
+   shared warmth scale; elders and seniors only at tables warm in every scenario (a hard switch literal).
+7. **Control room** (`POST /live-event`): Hinglish → typed `LiveEvent` → minimal-change re-seat that
+   keeps elders warm right now → move list + WhatsApp text → new plan version (timeline).
+   Across all 5 heater failures: 43 guest moves for a normal plan, at most 5 for a heater-proof plan.
 
 ## Stack
 - `backend/solver/`: pure Python + OR-Tools CP-SAT. No AWS imports here, ever.
@@ -33,7 +38,7 @@ cd backend
 python -m venv .venv; .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 python -m data.generate_sample          # regenerate sample JSON (fixed seed)
-pytest -q                               # 17 tests, ~25 s
+pytest -q                               # 35 tests, ~40-90 s
 $env:USE_LLM="false"; uvicorn api.local_server:app --reload --port 8000   # http://localhost:8000/docs
 
 # frontend (second terminal)
@@ -58,6 +63,11 @@ cfn-lint template.yaml
 - When adding a rule type: update `RuleType` in models.py, `_add_rule` in solver.py,
   `evaluate_rules` in scoring.py, the agent's SYSTEM_PROMPT and offline parser, `RULE_LABEL`
   in frontend/src/pages/RulesPage.jsx, and add a test.
+- **Warmth is always normalised against the hall as designed** (`_base_range` in warmth.py, every
+  heater on). Never normalise a scenario or a hall with a broken heater on its own range: the scale
+  re-stretches and the failure becomes invisible. Tests check this.
+- **Live events never edit the plan directly.** They are validated `LiveEvent`s, applied by
+  `solver/live.py`, then re-solved with the previous plan as an anchor.
 - Keep solve time under about 10 s: API Gateway HTTP APIs time out at 30 s, and an LLM call can take 10 s.
 
 ## Status
@@ -69,6 +79,8 @@ cfn-lint template.yaml
 - [x] Lambda handler, local FastAPI server, DynamoDB plan versions
 - [x] SAM template (lints clean). **Not yet deployed.**
 - [x] React UI: sidebar app (overview, floor plan, rules, guests, late changes) + "why this seat?"
+- [x] Heater-proof seating (N-1 scenarios, hard guarantee, robustness report + card)
+- [x] Control room (events agent + offline parser, `/live-event`, move list, history timeline)
 - [ ] Deploy backend with SAM (BUILD_GUIDE section 7)
 - [ ] Enable Bedrock model access and test the LLM path (section 6)
 - [ ] Deploy frontend on Amplify Hosting (section 8)

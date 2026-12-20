@@ -86,6 +86,12 @@ Resources:
         GetPlan:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: "/plans/{event_id}", Method: GET }
+        LiveEvent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /live-event, Method: POST }
+        PlanHistory:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/plans/{event_id}/history", Method: GET }
     Metadata:
       Dockerfile: Dockerfile
       DockerContext: ../backend

@@ -474,7 +474,7 @@ Ranked by value per hour:
 | Idea and impact | Indian winter weddings, 400 guests, elders in the cold, constant last-minute RSVPs |
 | Built on AWS | Strands Agents + Bedrock, Lambda (container), API Gateway, DynamoDB, Amplify; architecture slide |
 | Design and usability | Hinglish input, "which Kamla dadi?" question, heat map, "Why T26?" |
-| Execution | It works: 400 guests in about 8 s, 17 tests, deployed URL |
+| Execution | It works: 400 guests in about 8 s, 35 tests, deployed URL |
 | Demo video | Script below, under 3 minutes |
 
 **Video script (2:50)**
@@ -483,11 +483,11 @@ Ranked by value per hour:
 | 0:00–0:15 | Photo of a wedding seating chart covered in sticky notes | "400 guests, two uncles who can't sit together, and a dadi who mustn't sit near the gate in December." |
 | 0:15–0:35 | App loads, warmth map on | "Shaadi Seating Solver. The hall knows where the heaters are and where the cold comes in." |
 | 0:35–1:05 | Type "Kamla dadi ko heater ke paas bithana" → agent asks "which Kamla dadi?" → retype "Kamla Devi dadi…" → rule found → Add these rules | "Write the family's rules in your own words. An agent on Amazon Bedrock looks up the guests, and asks when a name is ambiguous instead of guessing." |
-| 1:05–1:30 | Seat everyone → plan appears → stats: 5/5 rules, 0 elders on cold tables | "A constraint solver seats all 400 in about 8 seconds and guarantees every 'must' rule." |
-| 1:30–2:00 | Late changes → Sharma family +5 → banner "Nobody else had to move" | "The night before, a family RSVPs. From scratch, 277 people would move. We move zero." |
-| 2:00–2:20 | Type "Mohan chacha ko table 10 pe bithana" and "Raju chacha ko table 10 pe bithana" → Seat everyone → red banner listing exactly 3 rules | "Impossible requests get explained in the family's own words." |
-| 2:20–2:40 | Architecture diagram | "Strands Agents and Bedrock for language, OR-Tools CP-SAT on Lambda for guarantees, DynamoDB for plan versions, Amplify for hosting." |
-| 2:40–2:50 | Find a guest → "Why T26?" | "And anyone can ask why they're sitting where they are." |
+| 1:05–1:30 | Heater-proof on → Seat everyone → "If something goes wrong" card: 0 in every row | "A constraint solver seats all 400 in about 8 seconds and guarantees every 'must' rule. And it plans for the worst: whichever heater fails, no elder ends up cold." |
+| 1:30–2:05 | Control room → type "heater 2 band ho gaya" → green "No one needs to move", H2 crossed out, Copy for WhatsApp | "10 pm, heater 2 runs out of gas. The coordinator just says so. A normal plan would need 11 guests to move; across all five heaters, 43. Ours: none here, at most 5 in total." |
+| 2:05–2:20 | Type "Mohan chacha ke saath 3 bachche aur aaye" → move list → timeline shows each version | "Extra kids turn up. They get seats, nobody else is disturbed, and every change is saved." |
+| 2:20–2:40 | Architecture diagram | "Strands Agents and Bedrock for language, OR-Tools CP-SAT on Lambda for guarantees, DynamoDB for an event-sourced plan history, Amplify for hosting." |
+| 2:40–2:50 | Two clashing pin rules → red banner listing exactly the clashing rules | "And impossible requests get explained in the family's own words." |
 
 Record at 1080p with OBS, zoom in on the UI, and keep each shot under 25 seconds.
 
@@ -497,13 +497,31 @@ Record at 1080p with OBS, zoom in on the UI, and keep each shot under 25 seconds
 3. How it works: blocks → CP-SAT model (a short version of section 3), the Warmth Map formula,
    the minimal-change re-solve, MUS explanations, agent + verification.
 4. AWS architecture and why each service.
-5. Results: 400 guests, 97 blocks, 4,132 variables, about 8 s; re-solve 0.9 s, 0 guests moved against 277; 17 tests.
+5. Results: 400 guests, 97 blocks, 4,132 variables, about 8 s; re-solve 0.9 s, 0 guests moved against 277;
+   heater-proof: 0 cold elders in all 7 scenarios at no extra solve time; across all 5 single-heater
+   failures, 43 guest moves for a normal plan against at most 5 for a heater-proof one; 35 tests.
 6. Prior work: Bellows & Peterson 2012, Lewis & Carroll 2016, and how we differ.
 7. Limitations and next steps: honest warmth proxy, no auth yet, seat-level layout.
 
 ---
 
 ## 11. Interview prep: questions you will be asked
+
+- **Why is heater-proof a hard guarantee and not a min-max objective?** We built and measured both.
+  Minimising the worst scenario's total cold exposure traded elders against kids (4 elders still
+  cold late at night) and lost a soft rule within the 8 s limit. The hard N-1 constraint gave 0
+  cold elders in every scenario, kept every rule and solved just as fast. It also has a switch
+  literal, so when it's impossible the MUS names it.
+- **Why only N-1 and not two heaters failing?** Same reason as power grids: single failures are
+  the likely ones. Guarding against every pair would make almost every table "cold" and leave the
+  guarantee impossible to meet.
+- **Why does the control room not re-apply N-1 after a failure?** That would guard against a
+  *second* failure on top of the first (N-2) and reshuffle the hall: our first version moved 31
+  guests because of this. On the day the promise is "warm right now", for every plan.
+- **What was the subtle bug in the warmth scale?** Warmth is min-max normalised. Normalising a
+  scenario on its own range re-stretches the scale, so losing a heater looks harmless. Everything
+  is measured against the hall as designed; a test checks that removing a heater never makes a
+  table warmer.
 
 - **Why CP-SAT and not simulated annealing or a genetic algorithm?** Metaheuristics can't
   *guarantee* hard constraints or prove infeasibility; they only make violations unlikely. CP-SAT
