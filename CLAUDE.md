@@ -57,7 +57,7 @@ cfn-lint template.yaml
 - **Rule checking in `scoring.py` stays independent of the model.** It is the second opinion the tests rely on.
 - When adding a rule type: update `RuleType` in models.py, `_add_rule` in solver.py,
   `evaluate_rules` in scoring.py, the agent's SYSTEM_PROMPT and offline parser, `RULE_LABEL`
-  in frontend/src/Panels.jsx, and add a test.
+  in frontend/src/pages/RulesPage.jsx, and add a test.
 - Keep solve time under about 10 s: API Gateway HTTP APIs time out at 30 s, and an LLM call can take 10 s.
 
 ## Status
@@ -68,7 +68,7 @@ cfn-lint template.yaml
 - [x] Rules agent (Strands) + offline parser + ambiguity questions
 - [x] Lambda handler, local FastAPI server, DynamoDB plan versions
 - [x] SAM template (lints clean). **Not yet deployed.**
-- [x] React UI: floor plan, rules, late RSVP, find guest + "why here?"
+- [x] React UI: sidebar app (overview, floor plan, rules, guests, late changes) + "why this seat?"
 - [ ] Deploy backend with SAM (BUILD_GUIDE section 7)
 - [ ] Enable Bedrock model access and test the LLM path (section 6)
 - [ ] Deploy frontend on Amplify Hosting (section 8)

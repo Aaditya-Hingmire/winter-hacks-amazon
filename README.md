@@ -139,7 +139,7 @@ backend/
   api/          service.py (logic), lambda_handler.py (AWS), local_server.py (FastAPI dev server)
   data/         sample guests, hall and rules, plus generate_sample.py (fixed seed)
   tests/        pytest suite for the solver, agent and API
-frontend/       React 18 + Vite: SVG floor plan, rules panel, late RSVP, "why this seat?"
+frontend/       React 18 + Vite: sidebar app with overview, floor plan, rules, guests and late-change pages
 infra/          AWS SAM template: HTTP API → container Lambda → DynamoDB
 docs/           BUILD_GUIDE.md (concepts and deploy steps), PROJECT_CONTEXT.md (decisions, status)
 amplify.yml     Amplify Hosting build spec for the frontend

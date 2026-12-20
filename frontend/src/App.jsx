@@ -1,32 +1,58 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
-import FloorPlan, { warmthColour } from "./FloorPlan.jsx";
-import { FindPanel, RsvpPanel, RulesPanel } from "./Panels.jsx";
+import { Icon } from "./components.jsx";
+import OverviewPage from "./pages/OverviewPage.jsx";
+import PlanPage from "./pages/PlanPage.jsx";
+import RulesPage from "./pages/RulesPage.jsx";
+import GuestsPage from "./pages/GuestsPage.jsx";
+import ChangesPage from "./pages/ChangesPage.jsx";
 
-const TABS = [
-  { id: "rules", label: "Family rules" },
-  { id: "rsvp", label: "Late changes" },
-  { id: "find", label: "Find a guest" },
+// One entry per page in the sidebar. The page id is also the URL hash (#/plan),
+// so the browser's back button and bookmarks work without a router library.
+const PAGES = [
+  { id: "overview", label: "Overview", icon: "overview", blurb: "Where the seating plan stands, and what to do next." },
+  { id: "plan", label: "Floor plan", icon: "plan", blurb: "Click a table to see who sits there and how warm it is." },
+  { id: "rules", label: "Family rules", icon: "rules", blurb: "Write the family's wishes in your own words. Hinglish works." },
+  { id: "guests", label: "Guests", icon: "guests", blurb: "Search the guest list and see why each guest sits where they do." },
+  { id: "changes", label: "Late changes", icon: "changes", blurb: "Add a late RSVP or remove a guest. Only the people who must move are moved." },
 ];
+
+const pageFromHash = () => {
+  const id = window.location.hash.replace(/^#\/?/, "");
+  return PAGES.some((p) => p.id === id) ? id : "overview";
+};
 
 export default function App() {
   const [hall, setHall] = useState(null);
   const [guests, setGuests] = useState([]);
   const [rules, setRules] = useState([]);
-  const [plan, setPlan] = useState(null);
+  const [plan, setPlan] = useState(null);           // last good plan; never a failed one
+  const [conflicts, setConflicts] = useState(null);  // why the last solve failed, if it did
   const [eventId, setEventId] = useState(null);
   const [warmthGrid, setWarmthGrid] = useState(null);
   const [useWarmth, setUseWarmth] = useState(true);
-  const [tab, setTab] = useState("rules");
+  const [page, setPage] = useState(pageFromHash);
   const [selectedTable, setSelectedTable] = useState(null);
   const [focusGuest, setFocusGuest] = useState(null);
   const [explain, setExplain] = useState(null);
-  const [change, setChange] = useState(null); // {message, moved}
+  const [change, setChange] = useState(null);       // {message, moved}: the banner after a late change
+  const [history, setHistory] = useState([]);       // every seating and change, for the history card
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const contentRef = useRef(null);
 
   const guestsById = useMemo(() => Object.fromEntries(guests.map((g) => [g.id, g])), [guests]);
   const moved = useMemo(() => new Set(change?.moved || []), [change]);
+
+  useEffect(() => {
+    const onHash = () => setPage(pageFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  // Braces matter: scrollTo() returns a Promise in new browsers, and an effect must not return one.
+  useEffect(() => { contentRef.current?.scrollTo(0, 0); }, [page]);
+
+  const go = (id) => { window.location.hash = `/${id}`; };
 
   const loadSample = async () => {
     setError(null);
@@ -36,8 +62,12 @@ export default function App() {
       setGuests(s.guests);
       setRules(s.rules);
       setPlan(null);
+      setConflicts(null);
       setChange(null);
       setExplain(null);
+      setFocusGuest(null);
+      setSelectedTable(null);
+      setHistory([]);
       setWarmthGrid(await api.warmth(s.hall));
       setEventId((await api.eventId()).event_id);
     } catch (e) {
@@ -60,9 +90,16 @@ export default function App() {
       if (res.status === "OPTIMAL" || res.status === "FEASIBLE") {
         setGuests(guestList);
         setPlan(res);
+        setConflicts(null);
+        setExplain(null);
         setChange(previousPlan ? { message, moved: res.moved_guests } : null);
+        setHistory((h) => [...h, {
+          message: message || (h.length ? "Re-seated everyone from scratch" : "Seated everyone"),
+          moved: previousPlan ? res.moved_guests.length : null, version: res.version, at: new Date(),
+        }]);
       } else {
-        setPlan((p) => (p ? { ...p, conflicts: res.conflicts, failed: res.status } : { ...res, failed: res.status }));
+        // Keep the last good plan on screen and explain which rules clash.
+        setConflicts(res.conflicts?.length ? res.conflicts : [`No plan found (${res.status}).`]);
       }
     } catch (e) {
       setError(e.message);
@@ -71,7 +108,11 @@ export default function App() {
     }
   };
 
-  const seatEveryone = () => runSolve(guests, null);
+  const seatEveryone = () => {
+    if (page !== "plan" && page !== "overview") go("plan");
+    runSolve(guests, null);
+  };
+
   const reseat = (guestList, message) => {
     // Keep rules valid if a guest was removed.
     const ids = new Set(guestList.map((g) => g.id));
@@ -81,8 +122,10 @@ export default function App() {
     runSolve(guestList, plan.assignment, message, kept);
   };
 
-  const focus = async (gid) => {
+  // Select a guest: highlight their table and ask the backend why they sit there.
+  const selectGuest = async (gid) => {
     setFocusGuest(gid);
+    if (!plan) return;
     setSelectedTable(plan.assignment[gid]);
     try {
       setExplain(await api.explain({
@@ -97,125 +140,130 @@ export default function App() {
   if (!hall) {
     return (
       <main className="boot">
-        <h1 className="title">Shaadi Seating Solver</h1>
-        {error ? <p className="error">{error}</p> : <p className="muted">Loading the shamiana…</p>}
-        {error && <button className="btn" onClick={loadSample}>Try again</button>}
+        <div className="boot-card">
+          <div className="brand dark"><span className="brand-mark">S</span><span className="brand-name">Shaadi Seating Solver</span></div>
+          {error ? (
+            <>
+              <p className="error">{error}</p>
+              <p className="muted small">Start the backend with <code>python -m uvicorn api.local_server:app --port 8000</code> in the backend folder, then try again.</p>
+              <button className="btn primary" onClick={loadSample}>Try again</button>
+            </>
+          ) : <p className="muted"><span className="spinner" />Loading the shamiana…</p>}
+        </div>
       </main>
     );
   }
 
-  const conflicts = plan?.failed ? plan.conflicts : null;
-  const tableGuests = selectedTable && plan ? plan.tables[selectedTable] || [] : [];
-  const selTable = hall.tables.find((t) => t.id === selectedTable);
+  const current = PAGES.find((p) => p.id === page);
+  const badges = { rules: rules.length, guests: guests.length };
+  const status = busy ? { cls: "busy", text: "Seating guests…" }
+    : conflicts ? { cls: "bad", text: "Rules clash" }
+    : plan ? { cls: "ok", text: `Seated${plan.version ? ` · v${plan.version}` : ""}` }
+    : { cls: "", text: "Not seated yet" };
 
   return (
-    <div className="app">
-      <header className="top">
-        <div>
-          <h1 className="title">Shaadi Seating Solver</h1>
-          <p className="subtitle">{hall.name}. {guests.length} guests, {hall.tables.length} tables.</p>
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">S</span>
+          <div>
+            <div className="brand-name">Shaadi Seating</div>
+            <div className="brand-sub">Wedding seating planner</div>
+          </div>
         </div>
-        <div className="actions">
-          <label className="toggle">
-            <input type="checkbox" checked={useWarmth} onChange={(e) => setUseWarmth(e.target.checked)} />
-            Warmth map
-          </label>
-          <button className="btn ghost" onClick={loadSample} disabled={busy}>Reset sample</button>
-          <button className="btn primary" onClick={seatEveryone} disabled={busy}>
-            {busy ? "Seating…" : plan ? "Re-seat from scratch" : "Seat everyone"}
+        <nav className="nav" aria-label="Main">
+          {PAGES.map((p) => (
+            <a key={p.id} href={`#/${p.id}`} className={page === p.id ? "on" : ""} aria-current={page === p.id ? "page" : undefined}>
+              <Icon name={p.icon} />
+              <span>{p.label}</span>
+              {badges[p.id] != null && <span className="badge">{badges[p.id]}</span>}
+            </a>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="eyebrow">Event</div>
+          <div className="event-name">{hall.name}</div>
+          <div className="event-meta">{guests.length} guests · {hall.tables.length} tables</div>
+          <button className="btn side-btn" onClick={loadSample} disabled={busy}>
+            <Icon name="reset" size={16} />Reset sample data
           </button>
         </div>
-      </header>
+      </aside>
 
-      {error && <p className="banner error" role="alert">{error}</p>}
-      {conflicts && (
-        <div className="banner error" role="alert">
-          {conflicts.map((c, i) => <p key={i} className={i === 0 ? "strong" : ""}>{c}</p>)}
-        </div>
-      )}
-      {change && !conflicts && (
-        <p className="banner change" role="status">
-          {change.message}. {change.moved.length === 0 ? "Nobody else had to move." :
-            `Only ${change.moved.length} guest${change.moved.length === 1 ? "" : "s"} moved. Gold rings mark them on the plan.`}
-        </p>
-      )}
+      <div className="main">
+        <header className="topbar">
+          <div className="page-title">
+            <h1>{current.label}</h1>
+            <p>{current.blurb}</p>
+          </div>
+          <div className="topbar-actions">
+            <span className={`status ${status.cls}`}><i />{status.text}</span>
+            <label className="switch" title="Give warmer tables to elders and kids, and show the heat map">
+              <input type="checkbox" role="switch" checked={useWarmth} onChange={(e) => setUseWarmth(e.target.checked)} />
+              <span className="track" />
+              Warmth map
+            </label>
+            <button className="btn primary" onClick={seatEveryone} disabled={busy}>
+              {busy ? <><span className="spinner" />Seating…</> : <><Icon name="play" size={15} />{plan ? "Re-seat from scratch" : "Seat everyone"}</>}
+            </button>
+          </div>
+        </header>
 
-      <div className="body">
-        <section className="plan-area" aria-label="Floor plan">
-          <FloorPlan hall={hall} plan={plan} guestsById={guestsById} warmthGrid={warmthGrid}
-                     showWarmth={useWarmth} moved={moved} selectedTable={selectedTable}
-                     onSelectTable={setSelectedTable} focusGuest={focusGuest} />
-          <Legend showWarmth={useWarmth} />
-          {plan && !plan.failed && <Stats plan={plan} />}
-          {selTable && plan && (
-            <aside className="table-card" aria-label={`Guests at ${selTable.id}`}>
-              <div className="row between">
-                <h3>{selTable.id}</h3>
-                <button className="link" onClick={() => setSelectedTable(null)}>Close</button>
-              </div>
-              <p className="muted small">
-                {selTable.zone === "neutral" ? "Shared area" : `${selTable.zone === "bride" ? "Bride" : "Groom"}'s side`}
-                {selTable.accessible ? ", wheelchair accessible" : ""}, warmth{" "}
-                <span className="swatch" style={{ background: warmthColour(plan.table_warmth[selTable.id] ?? 0.5) }} />
-                {(plan.table_warmth[selTable.id] ?? 0).toFixed(2)}
-              </p>
-              <ul>
-                {tableGuests.map((gid) => {
-                  const g = guestsById[gid];
-                  return (
-                    <li key={gid} className={moved.has(gid) ? "was-moved" : ""}>
-                      <button className="link" onClick={() => { setTab("find"); focus(gid); }}>{g?.name}</button>
-                      <span className="muted small"> {g?.relation}{g?.wheelchair ? ", wheelchair" : ""}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </aside>
+        <div className="content" ref={contentRef}>
+          {error && (
+            <div className="notice error" role="alert">
+              <Icon name="alert" />
+              <div className="grow">{error}</div>
+              <button className="icon-btn" onClick={() => setError(null)} aria-label="Dismiss"><Icon name="x" size={16} /></button>
+            </div>
           )}
-        </section>
+          {conflicts && (
+            <div className="notice error" role="alert">
+              <Icon name="alert" />
+              <div className="grow">
+                {conflicts.map((c, i) => <p key={i} className={i === 0 ? "strong" : ""}>{c}</p>)}
+              </div>
+              {page !== "rules" && <button className="btn ghost sm" onClick={() => go("rules")}>Review rules</button>}
+              <button className="icon-btn" onClick={() => setConflicts(null)} aria-label="Dismiss"><Icon name="x" size={16} /></button>
+            </div>
+          )}
+          {change && !conflicts && (
+            <div className="notice change" role="status">
+              <Icon name="check" />
+              <div className="grow">
+                <strong>{change.message}.</strong>{" "}
+                {change.moved.length === 0 ? "Nobody else had to move." :
+                  `Only ${change.moved.length} guest${change.moved.length === 1 ? "" : "s"} moved. Gold rings mark them on the floor plan.`}
+              </div>
+              {page !== "plan" && <button className="btn ghost sm" onClick={() => go("plan")}>View floor plan</button>}
+              <button className="icon-btn" onClick={() => setChange(null)} aria-label="Dismiss"><Icon name="x" size={16} /></button>
+            </div>
+          )}
 
-        <aside className="side">
-          <nav className="tabs" role="tablist">
-            {TABS.map((t) => (
-              <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""}
-                      onClick={() => setTab(t.id)}>{t.label}</button>
-            ))}
-          </nav>
-          {tab === "rules" && <RulesPanel rules={rules} setRules={setRules} guests={guests} hall={hall}
-                                          guestsById={guestsById} setError={setError} />}
-          {tab === "rsvp" && <RsvpPanel guests={guests} onReseat={reseat} hasPlan={!!plan && !plan.failed} busy={busy} />}
-          {tab === "find" && <FindPanel guests={guests} plan={plan && !plan.failed ? plan : null} onFocus={focus} explain={explain} />}
-        </aside>
+          {page === "overview" && (
+            <OverviewPage hall={hall} guests={guests} rules={rules} plan={plan} busy={busy}
+                          onSeat={seatEveryone} go={go} guestsById={guestsById} />
+          )}
+          {page === "plan" && (
+            <PlanPage hall={hall} plan={plan} guests={guests} guestsById={guestsById} warmthGrid={warmthGrid}
+                      useWarmth={useWarmth} moved={moved} selectedTable={selectedTable}
+                      setSelectedTable={setSelectedTable} focusGuest={focusGuest} onSeat={seatEveryone} busy={busy}
+                      onPickGuest={(gid) => { selectGuest(gid); go("guests"); }} />
+          )}
+          {page === "rules" && (
+            <RulesPage rules={rules} setRules={setRules} guests={guests} hall={hall} guestsById={guestsById}
+                       setError={setError} plan={plan} />
+          )}
+          {page === "guests" && (
+            <GuestsPage guests={guests} plan={plan} focusGuest={focusGuest} explain={explain}
+                        onSelect={selectGuest} onShowOnPlan={() => go("plan")} />
+          )}
+          {page === "changes" && (
+            <ChangesPage guests={guests} onReseat={reseat} hasPlan={!!plan} busy={busy} history={history}
+                         onSeat={seatEveryone} />
+          )}
+        </div>
       </div>
     </div>
-  );
-}
-
-function Legend({ showWarmth }) {
-  return (
-    <div className="legend">
-      <span><i className="dot seat-elder" />Elder</span>
-      <span><i className="dot seat-senior" />Senior</span>
-      <span><i className="dot seat-adult" />Adult</span>
-      <span><i className="dot seat-child" />Child</span>
-      <span><i className="sq" />Wheelchair user</span>
-      <span><i className="acc" />Accessible table</span>
-      <span><i className="dot ring" />Moved in last change</span>
-      {showWarmth && <span className="ramp"><i />Cold to warm</span>}
-    </div>
-  );
-}
-
-function Stats({ plan }) {
-  const s = plan.stats;
-  const rulesMet = plan.rule_reports.filter((r) => r.satisfied).length;
-  return (
-    <dl className="stats">
-      <div><dt>Rules met</dt><dd>{rulesMet}/{plan.rule_reports.length}</dd></div>
-      <div><dt>Elders on cold tables</dt><dd>{s.elders_on_cold_tables}</dd></div>
-      <div><dt>Tables used</dt><dd>{s.tables_used}</dd></div>
-      <div><dt>Solved in</dt><dd>{plan.solve_time_s}s</dd></div>
-      {plan.version && <div><dt>Saved version</dt><dd>v{plan.version}</dd></div>}
-    </dl>
   );
 }
