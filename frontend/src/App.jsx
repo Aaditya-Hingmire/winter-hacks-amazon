@@ -60,7 +60,13 @@ export default function App() {
   const loadSample = async () => {
     setError(null);
     try {
-      const s = await api.sample();
+      // Fetch everything first and only then show the app (setHall renders it).
+      // Otherwise "Seat everyone" can be clicked before the event id arrives, and
+      // that plan is never saved, so the control room has nothing to update.
+      const [s, ev] = await Promise.all([api.sample(), api.eventId()]);
+      const grid = await api.warmth(s.hall);
+      setEventId(ev.event_id);
+      setWarmthGrid(grid);
       setHall(s.hall);
       setGuests(s.guests);
       setRules(s.rules);
@@ -71,8 +77,6 @@ export default function App() {
       setFocusGuest(null);
       setSelectedTable(null);
       setHistory([]);
-      setWarmthGrid(await api.warmth(s.hall));
-      setEventId((await api.eventId()).event_id);
     } catch (e) {
       setError(`Could not reach the solver API. Is it running? (${e.message})`);
     }

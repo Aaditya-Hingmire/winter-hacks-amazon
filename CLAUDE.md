@@ -48,7 +48,8 @@ npm install; npm run dev                # http://localhost:5173
 
 # deploy backend (Docker Desktop must be running)
 cd infra
-sam build; sam deploy --guided          # first time; afterwards just: sam build; sam deploy
+sam build; sam deploy                   # samconfig.toml holds the settings
+.\deploy-frontend.ps1                   # build frontend against the stack's ApiUrl, publish to Amplify
 cfn-lint template.yaml
 ```
 
@@ -77,13 +78,14 @@ cfn-lint template.yaml
 - [x] Warmth Map (`use_warmth_model=true`) + heat-map overlay
 - [x] Rules agent (Strands) + offline parser + ambiguity questions
 - [x] Lambda handler, local FastAPI server, DynamoDB plan versions
-- [x] SAM template (lints clean). **Not yet deployed.**
+- [x] SAM template (lints clean). Deployed: stack `shaadi-seating-solver` in ap-south-1,
+      API https://5x6hz8suq2.execute-api.ap-south-1.amazonaws.com (Lambda 3008 MB: new-account limit)
 - [x] React UI: sidebar app (overview, floor plan, rules, guests, late changes) + "why this seat?"
 - [x] Heater-proof seating (N-1 scenarios, hard guarantee, robustness report + card)
 - [x] Control room (events agent + offline parser, `/live-event`, move list, history timeline)
-- [ ] Deploy backend with SAM (BUILD_GUIDE section 7)
-- [ ] Enable Bedrock model access and test the LLM path (section 6)
-- [ ] Deploy frontend on Amplify Hosting (section 8)
+- [x] Frontend on Amplify Hosting (manual zip deploy: `infra/deploy-frontend.ps1`),
+      https://main.d12uz1eaxxip9t.amplifyapp.com
+- [ ] Submit the Bedrock Anthropic use-case form, then test both agents live (offline parser until then)
 - [ ] Record the demo video, write the writeup (section 10)
 - [ ] Stretch goals (section 9.4): CSV upload, printable place cards, seat-level layout
 

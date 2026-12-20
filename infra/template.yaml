@@ -18,7 +18,9 @@ Parameters:
 Globals:
   Function:
     Timeout: 60          # API Gateway HTTP APIs still cut requests at 30 s
-    MemorySize: 4096     # Lambda CPU scales with memory: ~2.3 vCPU at 4 GB
+    # Lambda CPU scales with memory. 3008 MB (~1.8 vCPU) is the cap for new AWS
+    # accounts; raise it (and SOLVER_WORKERS) once the account's quota allows 4096+.
+    MemorySize: 3008
 
 Resources:
   PlansTable:
@@ -54,7 +56,7 @@ Resources:
           PLANS_TABLE: !Ref PlansTable
           USE_LLM: !Ref UseLLM
           BEDROCK_MODEL_ID: !Ref BedrockModelId
-          SOLVER_WORKERS: "4"
+          SOLVER_WORKERS: "2"   # one CP-SAT worker per vCPU at 3008 MB
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref PlansTable

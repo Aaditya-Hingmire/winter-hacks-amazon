@@ -8,6 +8,8 @@ fails. On the day, the coordinator says what went wrong and gets back the few mo
 
 Built for **AWS Winter Hacks (WeMakeDevs)**, December 2026.
 
+**Live app:** https://main.d12uz1eaxxip9t.amplifyapp.com · **API:** https://5x6hz8suq2.execute-api.ap-south-1.amazonaws.com (AWS, `ap-south-1`)
+
 ![Floor plan](docs/screenshots/floor-plan.png)
 
 ## The two headline features
@@ -69,7 +71,6 @@ optional ones for families with kids, who aren't covered by the guarantee.
 ```bash
 git clone https://github.com/Aaditya-Hingmire/winter-hacks-amazon.git
 cd winter-hacks-amazon
-git checkout feat/heater-proof-control-room     # heater-proof seating + control room (until merged into main)
 ```
 The repository is private: ask the owner for access first.
 
@@ -158,6 +159,33 @@ Backend environment variables (all optional for local use):
 To use the LLM path locally, configure AWS credentials (`aws configure`), enable Claude model
 access in the Bedrock console, and start the backend with `USE_LLM=true`.
 
+## Deploy to AWS
+Everything runs in `ap-south-1` (Mumbai). You need the AWS CLI v2, the AWS SAM CLI and Docker Desktop
+(running): `winget install Amazon.AWSCLI` and `winget install Amazon.SAM-CLI` on Windows.
+
+```powershell
+aws login --region ap-south-1        # or: aws configure (access key + region)
+
+# Backend: container Lambda + HTTP API + DynamoDB (about 10 minutes the first time)
+cd infra
+sam build
+sam deploy                           # settings in samconfig.toml; prints ApiUrl when done
+
+# Frontend: builds against the stack's ApiUrl and publishes to Amplify Hosting
+.\deploy-frontend.ps1                # prints the live URL
+```
+Re-run `sam build; sam deploy` after backend changes, and `.\deploy-frontend.ps1` after frontend
+changes. The frontend is a manual (zip) Amplify deployment, so a `git push` does not redeploy it.
+
+Notes from the first deploy:
+- **Lambda memory is 3008 MB**, the limit for new AWS accounts (CPU scales with memory, about
+  1.8 vCPU), with `SOLVER_WORKERS=2`. A 400-guest solve takes about 8.5 s in the cloud.
+- **Bedrock:** the agents use `global.anthropic.claude-sonnet-4-6` (SAM parameter
+  `BedrockModelId`). Before the first call, an account must submit the Anthropic use-case form once
+  (Bedrock console → Model catalog → a Claude model). Until then every agent call falls back to
+  the offline parser, and the response's `errors` field says so.
+- `aws login` credentials last up to 12 hours; sign in again before the next deploy.
+
 ## Architecture
 ```
  Browser (React, Amplify Hosting)
@@ -187,7 +215,8 @@ backend/
   tests/        pytest suite for the solver, agent and API
 frontend/       React 18 + Vite: sidebar app with overview, floor plan, rules, guests, late-change
                 and control-room pages
-infra/          AWS SAM template: HTTP API → container Lambda → DynamoDB
+infra/          AWS SAM template (HTTP API → container Lambda → DynamoDB), samconfig.toml,
+                deploy-frontend.ps1 (build + publish the frontend to Amplify)
 docs/           BUILD_GUIDE.md (concepts and deploy steps), PROJECT_CONTEXT.md (decisions, status)
 amplify.yml     Amplify Hosting build spec for the frontend
 ```
@@ -209,10 +238,9 @@ amplify.yml     Amplify Hosting build spec for the frontend
 number of elders on cold tables in each scenario.
 
 ## Current progress
-Status as of 20 Dec 2026. `main` has the core app; heater-proof seating and the control room are on
-the `feat/heater-proof-control-room` branch until they are merged.
+Status as of 20 Dec 2026: everything below is on `main` and **deployed on AWS** (https://main.d12uz1eaxxip9t.amplifyapp.com).
 
-**Done and working locally**
+**Done**
 - [x] Core solver: family blocks, capacity, wheelchair access, split families, 6 rule types, objective
 - [x] Minimal-change re-solve for late RSVPs (stability penalty and hints)
 - [x] Infeasibility explanation (minimal set of conflicting rules)
@@ -224,17 +252,16 @@ the `feat/heater-proof-control-room` branch until they are merged.
 - [x] **Control room:** typed live events (heater failed or restored, guests arrived, no-show, new rule), Hinglish events parser (Strands + offline), minimal-change re-seat, move list, WhatsApp text, version timeline
 - [x] SAM template (passes `cfn-lint`)
 - [x] 35 tests passing. A 400-guest solve takes about 8 s; a control-room re-seat takes 0.4–2.5 s.
+- [x] Backend deployed with SAM: API Gateway HTTP API → container Lambda (3008 MB) → DynamoDB
+- [x] Frontend deployed on Amplify Hosting (`infra/deploy-frontend.ps1`), checked end to end in a browser
 
 **To do**
-- [ ] Deploy the backend with SAM (`cd infra; sam build; sam deploy --guided`; needs Docker Desktop)
-- [ ] Enable Bedrock model access and test both LLM paths end to end (rules and control-room events;
-      the events agent's Bedrock path has not run with real credentials yet, the offline parser is tested)
-- [ ] Merge `feat/heater-proof-control-room` into `main` (Amplify deploys from `main`)
-- [ ] Deploy the frontend on Amplify Hosting and set `VITE_API_URL` to the SAM `ApiUrl` output
+- [ ] Submit the Bedrock use-case form, then test both agents live (rules and control-room events).
+      Until then the deployed app uses the offline parser for both.
 - [ ] Record the demo video (under 3 minutes) and write the submission writeup
 - [ ] Stretch goals: CSV upload, printable place cards, seat-level layout
 
-Deployment steps are in [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md) sections 7–8.
+More background on each deployment step is in [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md) sections 7–8.
 
 ## Prior work
 Wedding seating is NP-hard: it generalises graph colouring and k-partitioning
