@@ -66,4 +66,4 @@ Seat-level layout, CSV upload of guest lists, printable place cards, and a login
 - Team Neural Mavericks: Aaditya Hingmire,Parth Bhad,Aaryan Karpe,Yugraj Mangate
 - Live app: https://main.d12uz1eaxxip9t.amplifyapp.com
 - Code: https://github.com/Aaditya-Hingmire/winter-hacks-amazon
-- Demo video: [PLACEHOLDER: video link]
+- Demo video: https://youtu.be/rcN_KKlkA8U
