@@ -4,9 +4,6 @@ Seat 400 guests at a winter Indian wedding in seconds. You write the families' r
 Hinglish, the warmest tables go to the grandparents, and the plan keeps them warm even if a heater
 fails. On the day, the coordinator says what went wrong and gets back the few moves that fix it.
 
-> *The LLM understands the family. The solver guarantees the plan.*
-
-Built for **AWS Winter Hacks (WeMakeDevs)**, December 2026.
 
 **Live app:** https://main.d12uz1eaxxip9t.amplifyapp.com · **API:** https://5x6hz8suq2.execute-api.ap-south-1.amazonaws.com (AWS, `ap-south-1`)
 
