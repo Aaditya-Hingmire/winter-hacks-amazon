@@ -60,11 +60,10 @@ Seat-level layout, CSV upload of guest lists, printable place cards, and a login
 ## AI tools we used
 
 - **Claude Code (Anthropic)**, in VS Code: environment setup, the heater-proof seating and control-room features, tests, the AWS deployment, and documentation.
-- [PLACEHOLDER: every other AI tool any teammate used, e.g. for the frontend redesign or earlier code]
 
 ## Team and links
 
-- Team: [PLACEHOLDER: names of all four teammates]
+- Team Neural Mavericks: Aaditya Hingmire,Parth Bhad,Aaryan Karpe,Yugraj Mangate
 - Live app: https://main.d12uz1eaxxip9t.amplifyapp.com
 - Code: https://github.com/Aaditya-Hingmire/winter-hacks-amazon
 - Demo video: [PLACEHOLDER: video link]
